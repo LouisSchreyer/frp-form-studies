@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forming Simulation of Fiber-Reinforced Materials</title>
+<meta name="description" content="Selected results of an implicit finite element solver for forming composite plies: thermoforming of UD tapes and forming of woven fabrics and NCF.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M1 5h4q3 8 6 0h4%22 fill=%22none%22 stroke=%22%23257de0%22 stroke-width=%222%22/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #666666;
+  --border: rgba(11, 11, 11, 0.10);
+  --accent: #257de0;
+  --accent-ink: #ffffff;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --border: rgba(255, 255, 255, 0.10);
+    --accent: #338ced;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); }
+a { color: var(--accent); }
+main { max-width: 1080px; margin: 0 auto; padding: 48px 24px 64px; }
+
+header.intro h1 { font-size: 34px; line-height: 1.2; margin: 0 0 16px; letter-spacing: -0.01em; }
+header.intro p { font-size: 18px; color: var(--ink-2); margin: 0 0 12px; max-width: 760px; }
+
+h2 { font-size: 22px; margin: 48px 0 16px; }
+h3 { font-size: 19px; margin: 0 0 6px; }
+
+ul.overview { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+ul.overview li { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+ul.overview b { display: block; margin-bottom: 2px; }
+
+.note { color: var(--ink-2); margin: 0 0 24px; }
+
+article.case { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+article.case > p { margin: 0 0 16px; color: var(--ink-2); }
+figure { margin: 0; }
+figure img { display: block; width: 100%; height: auto; border-radius: 8px; }
+figcaption { font-size: 14px; color: var(--ink-2); margin-top: 8px; }
+figcaption b { color: var(--ink); }
+figure.setup { max-width: 520px; margin: 0 auto 24px; }
+article.case > figure:last-child { margin-bottom: 0; }
+
+.viewer-link {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 20px; padding: 10px 16px;
+  border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 600; text-decoration: none;
+}
+.viewer-link:hover { filter: brightness(1.08); }
+.viewer-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The viewer is embedded in the page. Below the width its sidebar needs, a link opens it full screen instead. */
+.embedded { margin: 0 0 28px; }
+.embedded iframe { display: block; width: 100%; height: 700px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.embedded a { display: inline-block; margin-top: 8px; font-size: 14px; }
+.viewer-link { display: none; }
+@media (max-width: 960px) {
+  .embedded { display: none; }
+  .viewer-link { display: inline-flex; }
+}
+
+footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 14px; color: var(--ink-2); }
+
+@media (max-width: 720px) {
+  main { padding: 32px 16px 48px; }
+  header.intro h1 { font-size: 28px; }
+  article.case { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <h1>Forming Simulation of Fiber-Reinforced Materials</h1>
+    <p>
+      Selected results from my Python-based implicit finite element solver for composite forming.
+      It simulates three processes: thermoforming of viscoelastic unidirectional (UD) tapes, forming of dry woven fabrics and forming of non-crimp fabrics (NCF).
+    </p>
+  </header>
+
+  <h2>Solver Overview</h2>
+  <ul class="overview">
+    <li><b>Plies</b>decoupled membrane and bending behavior from superimposed triangular elements with shared nodes</li>
+    <li><b>Material laws</b>viscoelastic laws for UD tapes, hyperelastic laws for woven fabrics and NCF</li>
+    <li><b>Contact</b>ply–tool and ply–ply contact with Coulomb friction</li>
+    <li><b>Time integration</b>implicit time integration using a Newton solver with line search</li>
+    <li><b>Performance</b>sparse direct solvers (Apple Accelerate, MKL PARDISO) and compiled element kernels</li>
+  </ul>
+
+  <h2>Selected Results</h2>
+
+  <article class="case">
+    <h3>Hemisphere Forming of a UD-NCF [0°, 90°] Stack</h3>
+    <p>Non-crimp fabrics (NCF) are dry fiber layers in which stitching holds straight, parallel fiber bundles together. The resin is added only after forming. Here, a hemispherical punch presses a stack of two such plies, with fibers at 0° and 90°, into a die while a blank holder rests on the edges. Because the fibers barely stretch, the fabric adapts to the punch's shape mainly through shear. Where it can neither shear nor draw in far enough, it wrinkles.</p>
+    <figure class="setup">
+      <a href="images/NCF/hemisphere_0_90_setup.png"><img src="images/NCF/hemisphere_0_90_setup.png" width="1189" height="932" alt="Exploded view of punch, blank holder, NCF stack and die"></a>
+      <figcaption><b>Setup:</b> Exploded view with a quarter cut away. The hemispherical punch presses the stack into the die opening while the blank holder presses on its edges.</figcaption>
+    </figure>
+    <h4>Interactive Results Viewer</h4>
+    <div class="embedded">
+      <iframe src="viewer/?case=hemisphere_0_90&amp;embed" loading="lazy" title="Interactive results viewer for the hemisphere forming of a UD-NCF [0°, 90°] stack"></iframe>
+      <a href="viewer/?case=hemisphere_0_90">Open the viewer in full screen ↗</a>
+    </div>
+    <a class="viewer-link" href="viewer/?case=hemisphere_0_90">Open the interactive results viewer →</a>
+  </article>
+
+  <article class="case">
+    <h3>Thermoforming of a Quasi-Isotropic UD Tape Stack over a Double Dome</h3>
+    <p>Thermoplastic UD tapes are thin plies of parallel fibers embedded in a plastic matrix. When heated above the melting point of the matrix, they can be pressed into shape. Four tapes with fibers at 0°, 45°, −45° and 90° form a quasi-isotropic stack, which is nearly equally stiff in all in-plane directions. The stack is pressed over a double dome, a common benchmark geometry for forming simulations. The molten matrix makes the tapes viscous, so their resistance depends on the forming speed. It also lets the tapes slip against each other. The simulation captures both effects with a rate-dependent material law and friction between the tapes. Unlike in the hemisphere example, there is no blank holder to keep the edges under tension. The tapes therefore draw in freely, and the stack wrinkles considerably more.</p>
+    <figure class="setup">
+      <a href="images/thermoforming/double_dome_qiso_setup.png"><img src="images/thermoforming/double_dome_qiso_setup.png" width="1181" height="907" loading="lazy" alt="Exploded view of punch, UD tape stack and die"></a>
+      <figcaption><b>Setup:</b> Exploded view with a quarter cut away. The double-dome punch presses four viscoelastic UD tapes [0°, 45°, −45°, 90°] into the die.</figcaption>
+    </figure>
+    <h4>Interactive Results Viewer</h4>
+    <div class="embedded">
+      <iframe src="viewer/?case=thermoforming&amp;embed" loading="lazy" title="Interactive results viewer for the thermoforming of a quasi-isotropic UD tape stack over a double dome"></iframe>
+      <a href="viewer/?case=thermoforming">Open the viewer in full screen ↗</a>
+    </div>
+    <a class="viewer-link" href="viewer/?case=thermoforming">Open the interactive results viewer →</a>
+  </article>
+
+  <footer>
+    <a href="https://github.com/LouisSchreyer/frp-form-studies">Repository on GitHub</a>
+  </footer>
+</main>
+</body>
+</html>

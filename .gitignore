@@ -4,6 +4,6 @@
 # except these
 !/.gitignore
 !/README.md
-!/images/
+!/docs/
 
 .DS_Store
